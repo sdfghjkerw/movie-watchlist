@@ -64,8 +64,39 @@ jobs:
       - name: Analyze Dart code
         run: flutter analyze --no-pub
 
-      - name: Run tests
-        run: flutter test --no-pub
+      - name: Run unit and widget tests with coverage
+        run: flutter test --coverage --no-pub --concurrency=1
+
+      - name: Enforce minimum line coverage
+        run: dart run tool/check_coverage.dart
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: movie-watchlist-coverage-${{ github.run_number }}
+          path: coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Set up Chrome and matching ChromeDriver
+        uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+        with:
+          chrome-version: stable
+          install-chromedriver: true
+
+      - name: Add ChromeDriver to PATH
+        run: echo "$(dirname '${{ steps.setup-chrome.outputs.chromedriver-path }}')" >> "$GITHUB_PATH"
+
+      - name: Run end-to-end integration test
+        run: >-
+          flutter drive
+          --driver=test_driver/integration_test.dart
+          --target=integration_test/personal_diary_flow_test.dart
+          -d chrome
+          --no-pub
+        env:
+          CHROME_EXECUTABLE: ${{ steps.setup-chrome.outputs.chrome-path }}
 
       - name: Build debug APK
         run: flutter build apk --debug --no-pub

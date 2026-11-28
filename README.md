@@ -187,3 +187,7 @@ Firebase CLI связан с проектом `movie-wathclist`. Web-прило�
 GitHub Actions workflow [`.github/workflows/flutter-ci.yml`](.github/workflows/flutter-ci.yml) запускается при `push`, `pull_request` и вручную через `workflow_dispatch`. Он устанавливает зависимости, проверяет форматирование и анализ Dart, запускает тесты, собирает Android debug APK и публикует APK как артефакт на 14 дней.
 
 TMDB и Firebase конфигурации в CI — пустые временные JSON-файлы: реальные локальные значения и секреты в GitHub Actions не передаются. Чтобы скачать APK, откройте успешный запуск workflow на вкладке **Actions** и выберите артефакт `movie-watchlist-debug-apk-…`.
+
+### Неделя 13 — тестирование
+
+Проверки недели 13 запускаются тем же GitHub Actions workflow. `flutter test --coverage` выполняет unit- и widget-тесты; `tool/check_coverage.dart` требует покрытие исходников `lib/` выше 40% (сгенерированные `*.g.dart` не учитываются). Сквозной сценарий в `integration_test/personal_diary_flow_test.dart` запускается в Chrome через `flutter drive`. Отчёт `coverage/lcov.info` публикуется отдельным CI-артефактом на 14 дней.

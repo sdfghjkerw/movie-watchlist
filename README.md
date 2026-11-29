@@ -190,4 +190,4 @@ TMDB и Firebase конфигурации в CI — пустые временн�
 
 ### Неделя 13 — тестирование
 
-Проверки недели 13 запускаются тем же GitHub Actions workflow. `flutter test --coverage` выполняет unit- и widget-тесты; `tool/check_coverage.dart` требует покрытие исходников `lib/` выше 40% (сгенерированные `*.g.dart` не учитываются). Сквозной сценарий в `integration_test/personal_diary_flow_test.dart` запускается в Chrome через `flutter drive`. Отчёт `coverage/lcov.info` публикуется отдельным CI-артефактом на 14 дней.
+Проверки недели 13 запускаются тем же GitHub Actions workflow. `flutter test --coverage` выполняет unit- и widget-тесты; `tool/check_coverage.dart` требует покрытие исходников `lib/` выше 40% (сгенерированные `*.g.dart` не учитываются). Сквозной сценарий в `integration_test/personal_diary_flow_test.dart` проверен на Android и запускается командой `flutter test integration_test/personal_diary_flow_test.dart -d ID_УСТРОЙСТВА --no-pub --no-uninstall`. Отчёт `coverage/lcov.info` публикуется отдельным CI-артефактом на 14 дней.

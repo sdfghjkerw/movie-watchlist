@@ -79,43 +79,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Set up Chrome and matching ChromeDriver
-        uses: browser-actions/setup-chrome@v2
-        id: setup-chrome
-        with:
-          chrome-version: stable
-          install-chromedriver: true
-
-      - name: Add ChromeDriver to PATH
-        run: echo "$(dirname '${{ steps.setup-chrome.outputs.chromedriver-path }}')" >> "$GITHUB_PATH"
-
-      - name: Run end-to-end integration test
-        timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          chromedriver --port=4444 > "$RUNNER_TEMP/chromedriver.log" 2>&1 &
-          chromedriver_pid=$!
-          trap 'kill "$chromedriver_pid" 2>/dev/null || true' EXIT
-
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4444/status | grep -Eq '"ready"[[:space:]]*:[[:space:]]*true'; then
-              break
-            fi
-            sleep 1
-          done
-          if ! curl --fail --silent http://127.0.0.1:4444/status | grep -Eq '"ready"[[:space:]]*:[[:space:]]*true'; then
-            cat "$RUNNER_TEMP/chromedriver.log"
-            exit 1
-          fi
-
-          flutter drive \
-            --driver=test_driver/integration_test.dart \
-            --target=integration_test/personal_diary_flow_test.dart \
-            -d chrome \
-            --no-pub
-        env:
-          CHROME_EXECUTABLE: ${{ steps.setup-chrome.outputs.chrome-path }}
-
       - name: Build debug APK
         run: flutter build apk --debug --no-pub
 

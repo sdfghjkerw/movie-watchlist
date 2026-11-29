@@ -11,6 +11,9 @@ import 'package:movie_watchlist/sample_data/movies.dart';
 import 'package:movie_watchlist/theme/app_theme.dart';
 
 import 'catalog_fixture.dart';
+import 'public_review_fixture.dart';
+
+import 'package:movie_watchlist/domain/models/public_review.dart';
 
 Finder get reviewsListScrollable => find
     .descendant(
@@ -38,9 +41,14 @@ Future<ProviderContainer> makeDiary() async {
   await repository.save(
     DiaryEntry(movie: sampleMovies[3], watchedAt: DateTime(2025)),
   );
+  final public = MemoryPublicReviews();
+  public.entries[sampleMovies[1].id] = [
+    const PublicReview(uid: 'author', name: 'Test author', text: '', score: 6),
+  ];
   return ProviderContainer(
     overrides: [
       ...staticCatalogOverrides,
+      ...publicReviewOverrides(public),
       diaryRepositoryProvider.overrideWithValue(repository),
     ],
   );
@@ -188,7 +196,7 @@ void main() {
   });
 
   testWidgets(
-    'Choosing a review opens its movie and scrolls to the hydrated diary editor',
+    'Choosing a diary entry opens its movie and public review section',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -214,12 +222,7 @@ void main() {
             .id,
         sampleMovies[1].id,
       );
-      expect(find.text('6/10'), findsOneWidget);
-      final editorHeading = tester.getCenter(find.text('Моя оценка'));
-      expect(
-        editorHeading.dy,
-        lessThan(tester.getSize(find.byType(Scaffold).last).height / 2),
-      );
+      expect(find.text('Отзывы и оценки'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

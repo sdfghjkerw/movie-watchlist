@@ -54,6 +54,7 @@ jobs:
           mkdir -p .vscode
           printf '{}\n' > .vscode/tmdb.local.json
           printf '{}\n' > .vscode/firebase.local.json
+          printf '{}\n' > .vscode/maps.local.json
 
       - name: Get dependencies
         run: flutter pub get

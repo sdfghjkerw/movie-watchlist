@@ -17,6 +17,28 @@ extension AppTranslation on String {
 }
 
 const translations = <String, String>{
+  'Отзывы и оценки': 'Reviews and ratings',
+  'Впечатления тех, кто уже посмотрел': 'Thoughts from fellow viewers',
+  'Твоё впечатление': 'Your impression',
+  'Отзыв и оценка будут видны всем пользователям.':
+      'Your review and rating will be visible to everyone.',
+  'Опубликовать отзыв': 'Publish review',
+  'Публикуем…': 'Publishing…',
+  'Твой отзыв': 'Your review',
+  'Пользователь': 'Viewer',
+  'Войти, чтобы оставить отзыв': 'Sign in to leave a review',
+  'Не удалось опубликовать. Текст сохранён в форме.':
+      'Could not publish. Your draft is still in the form.',
+  'Не удалось удалить отзыв. Попробуй ещё раз.':
+      'Could not delete the review. Try again.',
+  'Удалить отзыв и оценку?': 'Delete your review and rating?',
+  'Удалить отзыв': 'Delete review',
+  'Отзывы станут доступны после подключения сервиса.':
+      'Reviews will be available when the service is connected.',
+  'Не удалось загрузить отзывы. Повторить': 'Could not load reviews. Retry',
+  'Пока нет отзывов. Поделись первым впечатлением.':
+      'No reviews yet. Be the first to share your thoughts.',
+  'Твои опубликованные отзывы.': 'Your published reviews.',
   'Фото профиля': 'Profile photo',
   'Твоя история — фильм за фильмом': 'Your story, one film at a time',
   'Оценки и впечатления, сохранённые для себя.':

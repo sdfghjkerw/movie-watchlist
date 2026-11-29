@@ -230,7 +230,7 @@ void main() {
       }
       await tap(tester, 'profile-film-${sampleMovies.last.id}');
       expect(find.text(sampleMovies.last.title), findsOneWidget);
-      expect(find.text('9/10'), findsOneWidget);
+      expect(find.text('Отзывы и оценки'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

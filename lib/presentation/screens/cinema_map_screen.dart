@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../../data/services/device_location_service.dart';
 import '../../data/repositories/open_street_map_cinema_repository.dart';
@@ -11,6 +8,7 @@ import '../../domain/models/cinema_theater.dart';
 import '../../domain/models/movie.dart';
 import '../localization/app_strings.dart';
 import '../state/nearby_cinemas_controller.dart';
+import '../widgets/cinema_map_canvas.dart';
 
 class CinemaMapScreen extends ConsumerStatefulWidget {
   const CinemaMapScreen({super.key, required this.movie});
@@ -22,7 +20,6 @@ class CinemaMapScreen extends ConsumerStatefulWidget {
 }
 
 class _CinemaMapScreenState extends ConsumerState<CinemaMapScreen> {
-  MapLibreMapController? _mapController;
   String? _selectedCinemaId;
 
   @override
@@ -192,40 +189,12 @@ class _CinemaMapScreenState extends ConsumerState<CinemaMapScreen> {
     final map = Stack(
       fit: StackFit.expand,
       children: [
-        MapLibreMap(
-          styleString: jsonEncode(_openStreetMapStyle),
-          initialCameraPosition: CameraPosition(
-            target: LatLng(result.center.latitude, result.center.longitude),
-            zoom: 13,
-          ),
-          onMapCreated: (controller) {
-            _mapController = controller;
-            controller.onCircleTapped.add(_onCircleTapped);
-          },
-          onStyleLoadedCallback: () => _addMapMarkers(result),
-          myLocationEnabled: false,
-          compassEnabled: true,
-          attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-          logoViewPosition: LogoViewPosition.bottomLeft,
+        CinemaMapCanvas(
+          result: result,
+          selectedCinemaId: _selectedCinemaId,
+          onCinemaSelected: (id) => setState(() => _selectedCinemaId = id),
         ),
         if (_selectedCinemaId != null) _selectedCinemaCard(result, colors),
-        Positioned(
-          right: 10,
-          bottom: 10,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface.withValues(alpha: .92),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-              child: Text(
-                '© OpenStreetMap contributors',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ),
-          ),
-        ),
       ],
     );
     return LayoutBuilder(
@@ -280,49 +249,6 @@ class _CinemaMapScreenState extends ConsumerState<CinemaMapScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _addMapMarkers(NearbyCinemaSearch result) async {
-    final controller = _mapController;
-    if (controller == null) return;
-    try {
-      await controller.clearCircles();
-      await controller.addCircles(
-        [
-          for (final cinema in result.cinemas)
-            CircleOptions(
-              geometry: LatLng(
-                cinema.location.latitude,
-                cinema.location.longitude,
-              ),
-              circleRadius: 9,
-              circleColor: '#A88DBB',
-              circleStrokeColor: '#F4EFE8',
-              circleStrokeWidth: 2,
-            ),
-        ],
-        [
-          for (final cinema in result.cinemas) {'cinemaId': cinema.id},
-        ],
-      );
-      await controller.addCircle(
-        CircleOptions(
-          geometry: LatLng(result.center.latitude, result.center.longitude),
-          circleRadius: 8,
-          circleColor: '#91A88B',
-          circleStrokeColor: '#F4EFE8',
-          circleStrokeWidth: 3,
-        ),
-        const {'currentLocation': true},
-      );
-    } catch (_) {
-      // Map tiles can still be browsed if an annotation could not be rendered.
-    }
-  }
-
-  void _onCircleTapped(Circle circle) {
-    final id = circle.data?['cinemaId'];
-    if (id is String) setState(() => _selectedCinemaId = id);
   }
 
   Widget _cinemaList(NearbyCinemaSearch result, ColorScheme colors) => Column(
@@ -393,31 +319,9 @@ class _CinemaMapScreenState extends ConsumerState<CinemaMapScreen> {
     ],
   );
 
-  Future<void> _focusCinema(CinemaTheater cinema) async {
-    setState(() => _selectedCinemaId = cinema.id);
-    await _mapController?.animateCamera(
-      CameraUpdate.newLatLngZoom(
-        LatLng(cinema.location.latitude, cinema.location.longitude),
-        16,
-      ),
-    );
-  }
+  void _focusCinema(CinemaTheater cinema) =>
+      setState(() => _selectedCinemaId = cinema.id);
 
   Future<void> _searchNearby() =>
       ref.read(nearbyCinemasProvider.notifier).loadNearby();
 }
-
-const _openStreetMapStyle = {
-  'version': 8,
-  'sources': {
-    'openstreetmap': {
-      'type': 'raster',
-      'tiles': ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      'tileSize': 256,
-      'attribution': '© OpenStreetMap contributors',
-    },
-  },
-  'layers': [
-    {'id': 'openstreetmap-tiles', 'type': 'raster', 'source': 'openstreetmap'},
-  ],
-};

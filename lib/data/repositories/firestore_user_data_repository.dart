@@ -9,6 +9,8 @@ import '../../domain/repositories/diary_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/watchlist_repository.dart';
 import '../local/movie_codec.dart';
+import 'firestore_public_review_repository.dart';
+import '../../domain/models/public_review.dart';
 
 class FirestoreUserDataRepository {
   FirestoreUserDataRepository(this._firestore);
@@ -79,6 +81,24 @@ class FirestoreUserDataRepository {
     };
     final mergedMovies = {...remoteWatchlist, ...localMovies};
     final mergedDiary = {...remoteDiary, ...localDiary};
+    final markers = await _collection(uid, 'reviewMigration').get();
+    for (final marker in markers.docs) {
+      final entry = mergedDiary[marker.id];
+      if (entry == null) continue;
+      final published = await _firestore
+          .collection('movieReviews')
+          .doc(marker.id)
+          .collection('entries')
+          .doc(uid)
+          .get();
+      mergedDiary[marker.id] = DiaryEntry(
+        movie: entry.movie,
+        favorite: entry.favorite,
+        watchedAt: entry.watchedAt,
+        score: published.data()?['score'] as int?,
+        review: published.data()?['text'] as String? ?? '',
+      );
+    }
 
     final remoteProfileData = profileSnapshot.data();
     final localProfile = profile.profile;
@@ -105,6 +125,20 @@ class FirestoreUserDataRepository {
     }
     await profile.save(mergedProfile);
     await saveProfile(uid, mergedProfile);
+    final reviews = FirestorePublicReviewRepository(_firestore);
+    for (final entry in mergedDiary.values) {
+      if (entry.review.trim().isEmpty && entry.score == null) continue;
+      await reviews.migrate(
+        entry.movie,
+        PublicReview(
+          uid: uid,
+          name: mergedProfile.name,
+          avatar: mergedProfile.avatar,
+          text: entry.review,
+          score: entry.score,
+        ),
+      );
+    }
   }
 
   static Map<String, dynamic> _encodeDiary(DiaryEntry entry) => {

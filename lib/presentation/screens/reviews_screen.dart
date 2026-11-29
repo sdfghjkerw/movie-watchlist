@@ -115,7 +115,7 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Оценки и впечатления, сохранённые для себя.'.tr(context),
+              'Твои опубликованные отзывы.'.tr(context),
               style: type.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 20),
@@ -201,10 +201,8 @@ class _ReviewEntryRow extends StatelessWidget {
       child: InkWell(
         key: ValueKey('review-entry-${entry.movie.id}'),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push(
-          '/movie/${entry.movie.id}?focusDiary=true',
-          extra: entry.movie,
-        ),
+        onTap: () =>
+            context.push('/movie/${entry.movie.id}', extra: entry.movie),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(

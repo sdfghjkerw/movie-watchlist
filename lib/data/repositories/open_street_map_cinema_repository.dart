@@ -10,8 +10,11 @@ import '../../domain/repositories/cinema_repository.dart';
 class OpenStreetMapCinemaRepository implements CinemaRepository {
   OpenStreetMapCinemaRepository({required this.client});
 
-  static final Uri _endpoint = Uri.parse(
+  static final Uri _globalEndpoint = Uri.parse(
     'https://overpass-api.de/api/interpreter',
+  );
+  static final Uri _asiaEndpoint = Uri.parse(
+    'https://ovp.dresel.systems/api-as/interpreter',
   );
   final http.Client client;
 
@@ -24,9 +27,28 @@ class OpenStreetMapCinemaRepository implements CinemaRepository {
         '''[out:json][timeout:15];
 nwr["amenity"="cinema"](around:${radiusMeters.round()},${center.latitude},${center.longitude});
 out center tags;''';
+    final endpoints =
+        center.latitude >= 40 &&
+            center.latitude <= 56 &&
+            center.longitude >= 46 &&
+            center.longitude <= 88
+        ? [_asiaEndpoint, _globalEndpoint]
+        : [_globalEndpoint];
+    Object? lastError;
+    for (final endpoint in endpoints) {
+      try {
+        return await _search(endpoint, query);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError ?? const CinemaSearchUnavailableException();
+  }
+
+  Future<List<CinemaTheater>> _search(Uri endpoint, String query) async {
     final response = await client
         .post(
-          _endpoint,
+          endpoint,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
             if (!kIsWeb)
@@ -34,7 +56,7 @@ out center tags;''';
           },
           body: {'data': query},
         )
-        .timeout(const Duration(seconds: 25));
+        .timeout(const Duration(seconds: 12));
     if (response.statusCode == 429 || response.statusCode == 504) {
       throw const CinemaSearchUnavailableException();
     }

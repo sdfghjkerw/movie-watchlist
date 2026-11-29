@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../test/public_review_fixture.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:movie_watchlist/app/providers.dart';
@@ -24,6 +27,7 @@ void main() {
     await tester.pumpWidget(
       MovieWatchlistApp(
         storageOverrides: [
+          ...publicReviewOverrides(MemoryPublicReviews()),
           catalogRepositoryProvider.overrideWithValue(
             StaticCatalogRepository(),
           ),
@@ -60,6 +64,8 @@ void main() {
     expect(diary.entries.single.score, 8);
     expect(diary.entries.single.review, 'A film I want to remember.');
 
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Коллекция'));
     await tester.pumpAndSettle();
     expect(find.text('Interstellar'), findsWidgets);
@@ -73,8 +79,8 @@ void main() {
     await tester.tap(reviewEntry);
     await tester.pumpAndSettle();
 
-    final reopenedReview = tester.widget<TextField>(reviewField).controller;
-    expect(reopenedReview?.text, 'A film I want to remember.');
+    expect(find.text('A film I want to remember.'), findsWidgets);
+    expect(reviewField, findsNothing);
     expect(diary.entries.single.score, 8);
     expect(tester.takeException(), isNull);
   });

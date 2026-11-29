@@ -63,10 +63,12 @@ final cloudSyncAuthBootstrapProvider = Provider<void>((ref) {
     final previousUid = previous?.whenOrNull(data: (value) => value?.uid);
     if (user != null && user.uid != previousUid) {
       unawaited(
-        ref.read(cloudSyncProvider.notifier).syncNow().catchError((_) {}),
+        Future<void>(() async {
+          if (ref.mounted) await ref.read(cloudSyncProvider.notifier).syncNow();
+        }).catchError((_) {}),
       );
     }
-  });
+  }, fireImmediately: true);
 });
 
 class CloudSyncController extends Notifier<CloudSyncStatus> {

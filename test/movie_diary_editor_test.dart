@@ -12,6 +12,9 @@ import 'package:movie_watchlist/sample_data/movies.dart';
 import 'package:movie_watchlist/theme/app_theme.dart';
 
 import 'catalog_fixture.dart';
+import 'public_review_fixture.dart';
+
+import 'package:movie_watchlist/presentation/widgets/diary_actions.dart';
 
 class ControlledDiary extends InMemoryDiaryRepository {
   bool fail = false;
@@ -99,7 +102,11 @@ void main() {
             container: container,
             child: MaterialApp(
               theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-              home: MovieDetailsScreen(movie: sampleMovies.first),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: DiaryActions(movie: sampleMovies.first),
+                ),
+              ),
             ),
           ),
         );
@@ -175,7 +182,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: staticCatalogOverrides,
+        overrides: [
+          ...staticCatalogOverrides,
+          ...publicReviewOverrides(MemoryPublicReviews()),
+        ],
         child: MaterialApp(
           home: Builder(
             builder: (context) => Scaffold(

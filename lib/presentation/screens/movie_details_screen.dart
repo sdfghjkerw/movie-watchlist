@@ -9,6 +9,7 @@ import '../localization/app_strings.dart';
 import '../state/watchlist_controller.dart';
 import '../widgets/catalog_status.dart';
 import '../widgets/diary_actions.dart';
+import '../widgets/public_reviews.dart';
 import '../widgets/movie_poster.dart';
 import '../widgets/save_action.dart';
 
@@ -25,24 +26,31 @@ class MovieDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _MovieDetailsScreenState extends ConsumerState<MovieDetailsScreen> {
-  final _diary = GlobalKey<DiaryActionsState>();
+  final _diary = GlobalKey<PublicReviewSectionState>();
   final _editorAnchor = GlobalKey();
   final _exitNotice = GlobalKey();
   bool _dirty = false;
   bool _confirmExit = false;
   bool _allowExit = false;
+  bool _focusScheduled = false;
 
   void _focusDiaryEditor() {
+    if (_focusScheduled) return;
+    _focusScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !widget.focusDiary) return;
       final target = _editorAnchor.currentContext;
       if (target != null) {
-        Scrollable.ensureVisible(
-          target,
-          alignment: .06,
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-        );
+        final renderObject = target.findRenderObject();
+        if (renderObject is RenderBox && renderObject.hasSize) {
+          final position = Scrollable.of(target).position;
+          final targetY = renderObject.localToGlobal(Offset.zero).dy;
+          final destination = (position.pixels + targetY - 112).clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          );
+          position.jumpTo(destination.toDouble());
+        }
       }
     });
   }
@@ -210,92 +218,106 @@ class _MovieDetailsScreenState extends ConsumerState<MovieDetailsScreen> {
           title: Text('О фильме'.tr(context)),
         ),
         body: LayoutBuilder(
-          builder: (context, constraints) => ListView(
+          builder: (context, constraints) => SingleChildScrollView(
             padding: EdgeInsets.symmetric(
               horizontal: constraints.maxWidth > 960
                   ? (constraints.maxWidth - 900) / 2
                   : 20,
               vertical: 24,
             ),
-            children: [
-              if (repository is CachedCatalogRepository &&
-                  repository.detailsUseCache(movie.id))
-                Text('Сохранённые сведения о фильме.'.tr(context)),
-              if (details.isLoading) const LinearProgressIndicator(),
-              if (details.hasError)
-                CatalogStatus(
-                  message: details.error.toString(),
-                  onRetry: () =>
-                      ref.invalidate(movieDetailsProvider(widget.movie.id)),
-                ),
-              if (constraints.maxWidth >= 650)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    poster,
-                    const SizedBox(width: 36),
-                    Expanded(child: heading),
-                  ],
-                )
-              else
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(child: poster),
-                    const SizedBox(height: 32),
-                    heading,
-                  ],
-                ),
-              const SizedBox(height: 32),
-              if (_confirmExit)
-                Container(
-                  key: _exitNotice,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (repository is CachedCatalogRepository &&
+                    repository.detailsUseCache(movie.id))
+                  Text('Сохранённые сведения о фильме.'.tr(context)),
+                if (details.isLoading) const LinearProgressIndicator(),
+                if (details.hasError)
+                  CatalogStatus(
+                    message: details.error.toString(),
+                    onRetry: () =>
+                        ref.invalidate(movieDetailsProvider(widget.movie.id)),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (constraints.maxWidth >= 650)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        'Сохранить изменения перед выходом?'.tr(context),
-                        style: type.titleMedium,
-                      ),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            key: const ValueKey('stay-diary'),
-                            onPressed: () =>
-                                setState(() => _confirmExit = false),
-                            child: Text('Остаться'.tr(context)),
-                          ),
-                          TextButton(
-                            key: const ValueKey('discard-diary'),
-                            onPressed: (_diary.currentState?.isSaving ?? false)
-                                ? null
-                                : _exit,
-                            child: Text('Выйти без сохранения'.tr(context)),
-                          ),
-                          FilledButton(
-                            key: const ValueKey('save-and-exit'),
-                            onPressed: () async {
-                              final saved = await _diary.currentState!.save();
-                              if (mounted && saved) _exit();
-                            },
-                            child: Text('Сохранить и выйти'.tr(context)),
-                          ),
-                        ],
-                      ),
+                      poster,
+                      const SizedBox(width: 36),
+                      Expanded(child: heading),
+                    ],
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(child: poster),
+                      const SizedBox(height: 32),
+                      heading,
                     ],
                   ),
+                const SizedBox(height: 32),
+                if (_confirmExit)
+                  Container(
+                    key: _exitNotice,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Сохранить изменения перед выходом?'.tr(context),
+                          style: type.titleMedium,
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              key: const ValueKey('stay-diary'),
+                              onPressed: () =>
+                                  setState(() => _confirmExit = false),
+                              child: Text('Остаться'.tr(context)),
+                            ),
+                            TextButton(
+                              key: const ValueKey('discard-diary'),
+                              onPressed:
+                                  (_diary.currentState?.isSaving ?? false)
+                                  ? null
+                                  : _exit,
+                              child: Text('Выйти без сохранения'.tr(context)),
+                            ),
+                            FilledButton(
+                              key: const ValueKey('save-and-exit'),
+                              onPressed: () async {
+                                final saved = await _diary.currentState!.save();
+                                if (mounted && saved) _exit();
+                              },
+                              child: Text('Сохранить и выйти'.tr(context)),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                DiaryActions(movie: movie, showEditor: false),
+                const SizedBox(height: 36),
+                Text('О фильме'.tr(context), style: type.titleLarge),
+                const SizedBox(height: 12),
+                Text(
+                  movie.description.tr(context),
+                  style: type.bodyLarge?.copyWith(
+                    height: 1.7,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
-              Container(
-                key: _editorAnchor,
-                child: DiaryActions(
+                const SizedBox(height: 32),
+                PublicReviewSection(
                   key: _diary,
                   movie: movie,
+                  headingKey: _editorAnchor,
                   onDraftChanged: (dirty) {
                     setState(() {
                       _dirty = dirty;
@@ -303,19 +325,8 @@ class _MovieDetailsScreenState extends ConsumerState<MovieDetailsScreen> {
                     });
                   },
                 ),
-              ),
-              const SizedBox(height: 36),
-              Text('О фильме'.tr(context), style: type.titleLarge),
-              const SizedBox(height: 12),
-              Text(
-                movie.description.tr(context),
-                style: type.bodyLarge?.copyWith(
-                  height: 1.7,
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 32),
-            ],
+              ],
+            ),
           ),
         ),
       ),

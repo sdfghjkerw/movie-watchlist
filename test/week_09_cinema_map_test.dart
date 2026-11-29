@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:movie_watchlist/app/providers.dart';
+import 'package:movie_watchlist/data/repositories/open_street_map_cinema_repository.dart';
 import 'package:movie_watchlist/data/services/device_location_service.dart';
 import 'package:movie_watchlist/domain/models/cinema_theater.dart';
 import 'package:movie_watchlist/domain/models/geo_coordinates.dart';
@@ -35,6 +38,28 @@ const _movie = Movie(
 );
 
 void main() {
+  test('Kazakhstan cinema search uses the working Asia endpoint', () async {
+    final requests = <Uri>[];
+    final repository = OpenStreetMapCinemaRepository(
+      client: MockClient((request) async {
+        requests.add(request.url);
+        return http.Response(
+          '{"elements":[{"type":"node","id":1,"lat":43.2,"lon":76.9,"tags":{"name":"Cinema One"}}]}',
+          200,
+        );
+      }),
+    );
+
+    final cinemas = await repository.findNearby(
+      center: const GeoCoordinates(latitude: 43.2, longitude: 76.9),
+      radiusMeters: 12000,
+    );
+
+    expect(requests.single.host, 'ovp.dresel.systems');
+    expect(requests.single.path, '/api-as/interpreter');
+    expect(cinemas.single.name, 'Cinema One');
+  });
+
   test('Cinema model parses an OSM way center without inventing data', () {
     final cinema = CinemaTheater.fromOverpassJson({
       'type': 'way',

@@ -12,12 +12,18 @@ import 'package:movie_watchlist/presentation/state/settings_controller.dart';
 import 'package:movie_watchlist/sample_data/movies.dart';
 
 import 'catalog_fixture.dart';
+import 'public_review_fixture.dart';
 
 void main() {
   testWidgets(
     'Personal actions and review editor update diary and reviews screen',
     (tester) async {
-      final container = ProviderContainer(overrides: staticCatalogOverrides);
+      final container = ProviderContainer(
+        overrides: [
+          ...staticCatalogOverrides,
+          ...publicReviewOverrides(MemoryPublicReviews()),
+        ],
+      );
       addTearDown(container.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(

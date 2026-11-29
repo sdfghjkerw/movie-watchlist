@@ -8,7 +8,13 @@ import '../state/diary_controller.dart';
 import 'save_action.dart';
 
 class DiaryActions extends ConsumerStatefulWidget {
-  const DiaryActions({super.key, required this.movie, this.onDraftChanged});
+  const DiaryActions({
+    super.key,
+    required this.movie,
+    this.onDraftChanged,
+    this.showEditor = true,
+  });
+  final bool showEditor;
   final Movie movie;
   final ValueChanged<bool>? onDraftChanged;
   @override
@@ -178,161 +184,162 @@ class DiaryActionsState extends ConsumerState<DiaryActions> {
           ],
         ),
         const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                colors.primary.withValues(alpha: .13),
-                colors.surfaceContainerLow,
-              ],
+        if (widget.showEditor)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  colors.primary.withValues(alpha: .13),
+                  colors.surfaceContainerLow,
+                ],
+              ),
+              border: Border.all(color: colors.primary.withValues(alpha: .18)),
             ),
-            border: Border.all(color: colors.primary.withValues(alpha: .18)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.auto_stories_outlined,
-                    size: 20,
-                    color: colors.secondary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Мой кинодневник'.tr(context),
-                      style: type.labelLarge?.copyWith(
-                        color: colors.secondary,
-                        letterSpacing: .6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_stories_outlined,
+                      size: 20,
+                      color: colors.secondary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Мой кинодневник'.tr(context),
+                        style: type.labelLarge?.copyWith(
+                          color: colors.secondary,
+                          letterSpacing: .6,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                children: [
-                  Text('Моя оценка'.tr(context), style: type.titleLarge),
-                  Text(
-                    _score == null ? 'Без оценки'.tr(context) : '$_score/10',
-                    key: const ValueKey('personal-score'),
-                    style: type.titleLarge?.copyWith(color: colors.primary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 480 ? 10 : 5;
-                  return Wrap(
-                    children: [
-                      for (var value = 1; value <= 10; value++)
-                        SizedBox(
-                          width: constraints.maxWidth / columns,
-                          height: 48,
-                          child: IconButton(
-                            key: ValueKey('rating-star-$value'),
-                            tooltip: '${'Оценка'.tr(context)} $value/10',
-                            isSelected: _score != null && value <= _score!,
-                            onPressed: busy
-                                ? null
-                                : () {
-                                    _score = value;
-                                    _changed();
-                                  },
-                            icon: Icon(
-                              Icons.star_outline_rounded,
-                              color: colors.onSurfaceVariant,
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text('Моя оценка'.tr(context), style: type.titleLarge),
+                    Text(
+                      _score == null ? 'Без оценки'.tr(context) : '$_score/10',
+                      key: const ValueKey('personal-score'),
+                      style: type.titleLarge?.copyWith(color: colors.primary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 480 ? 10 : 5;
+                    return Wrap(
+                      children: [
+                        for (var value = 1; value <= 10; value++)
+                          SizedBox(
+                            width: constraints.maxWidth / columns,
+                            height: 48,
+                            child: IconButton(
+                              key: ValueKey('rating-star-$value'),
+                              tooltip: '${'Оценка'.tr(context)} $value/10',
+                              isSelected: _score != null && value <= _score!,
+                              onPressed: busy
+                                  ? null
+                                  : () {
+                                      _score = value;
+                                      _changed();
+                                    },
+                              icon: Icon(
+                                Icons.star_outline_rounded,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              selectedIcon: Icon(
+                                Icons.star_rounded,
+                                color: colors.primary,
+                              ),
+                              iconSize: 30,
                             ),
-                            selectedIcon: Icon(
-                              Icons.star_rounded,
-                              color: colors.primary,
-                            ),
-                            iconSize: 30,
                           ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  key: const ValueKey('clear-score'),
-                  onPressed: busy || _score == null
-                      ? null
-                      : () {
-                          _score = null;
-                          _changed();
-                        },
-                  child: Text('Убрать оценку'.tr(context)),
+                      ],
+                    );
+                  },
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text('Мои впечатления'.tr(context), style: type.titleMedium),
-              const SizedBox(height: 12),
-              TextField(
-                key: const ValueKey('review-text'),
-                controller: _text,
-                readOnly: busy,
-                minLines: 4,
-                maxLines: 12,
-                maxLength: 2000,
-                decoration: InputDecoration(
-                  hintText: 'Что ты думаешь об этом фильме?'.tr(context),
-                  filled: true,
-                  fillColor: colors.surface.withValues(alpha: .65),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const ValueKey('clear-score'),
+                    onPressed: busy || _score == null
+                        ? null
+                        : () {
+                            _score = null;
+                            _changed();
+                          },
+                    child: Text('Убрать оценку'.tr(context)),
                   ),
-                  contentPadding: const EdgeInsets.all(18),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                (_error ??
-                        (_saving
-                            ? 'Сохраняем…'
-                            : hasChanges
-                            ? 'Есть несохранённые изменения'
-                            : _saved
-                            ? 'Сохранено'
-                            : 'Данные сохраняются на этом устройстве.'))
-                    .tr(context),
-                key: const ValueKey('diary-status'),
-                style: type.bodySmall?.copyWith(
-                  color: _error != null
-                      ? colors.error
-                      : colors.onSurfaceVariant,
+                const SizedBox(height: 16),
+                Text('Мои впечатления'.tr(context), style: type.titleMedium),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('review-text'),
+                  controller: _text,
+                  readOnly: busy,
+                  minLines: 4,
+                  maxLines: 12,
+                  maxLength: 2000,
+                  decoration: InputDecoration(
+                    hintText: 'Что ты думаешь об этом фильме?'.tr(context),
+                    filled: true,
+                    fillColor: colors.surface.withValues(alpha: .65),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    contentPadding: const EdgeInsets.all(18),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  key: const ValueKey('save-diary'),
-                  onPressed: busy || !hasChanges ? null : save,
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_rounded),
-                  label: Text('Сохранить'.tr(context)),
+                const SizedBox(height: 8),
+                Text(
+                  (_error ??
+                          (_saving
+                              ? 'Сохраняем…'
+                              : hasChanges
+                              ? 'Есть несохранённые изменения'
+                              : _saved
+                              ? 'Сохранено'
+                              : 'Данные сохраняются на этом устройстве.'))
+                      .tr(context),
+                  key: const ValueKey('diary-status'),
+                  style: type.bodySmall?.copyWith(
+                    color: _error != null
+                        ? colors.error
+                        : colors.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    key: const ValueKey('save-diary'),
+                    onPressed: busy || !hasChanges ? null : save,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_rounded),
+                    label: Text('Сохранить'.tr(context)),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

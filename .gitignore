@@ -52,3 +52,8 @@ app.*.map.json
 /.vscode/tmdb.local.json
 /.vscode/firebase.local.json
 /.vscode/maps.local.json
+/android/app/google-services.json
+/android/key.properties
+/android/app/upload-keystore.jks
+/release-output/
+/.crashlytics/

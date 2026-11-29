@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import 'app/providers.dart';
@@ -43,6 +44,27 @@ Future<void> main() async {
     } catch (error) {
       firebaseSetupMessage =
           'Firebase не запустился: $error. Локальный режим приложения доступен.';
+    }
+    if (firebaseEnabled &&
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      try {
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          true,
+        );
+        FlutterError.onError =
+            FirebaseCrashlytics.instance.recordFlutterFatalError;
+        PlatformDispatcher.instance.onError = (error, stack) {
+          FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+          return true;
+        };
+        if (const bool.fromEnvironment('CRASHLYTICS_TEST')) {
+          FirebaseCrashlytics.instance.crash();
+        }
+      } catch (error) {
+        debugPrint('Crashlytics не запустился: $error');
+      }
     }
   } else {
     firebaseSetupMessage =
